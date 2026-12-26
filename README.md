@@ -4,6 +4,8 @@ Order dispatch and live tracking backend. When food is ready, the nearest free r
 
 TypeScript, Fastify, Postgres, Redis, BullMQ. API docs are served at `/docs`.
 
+**Live:** https://tomato-live-production-e5577efa.up.railway.app · **API docs:** https://tomato-live-production-e5577efa.up.railway.app/docs
+
 ## Architecture
 
 ```
@@ -44,6 +46,17 @@ npm run simulate -- --url http://localhost:3000 --orders 200 --riders 100
 ```
 
 The simulator uses only the public API. It exits with code 1 if an order is accepted by two riders, a rider exceeds capacity, or an order is not delivered. Its latency figures include up to one second of rider polling.
+
+#### Result on the live deployment
+
+26 December 2026: 300 orders in 40 seconds, 100 riders with capacity 2, run against Railway.
+
+| Measure | Result |
+|---|---|
+| Created / assigned / delivered | 300 / 300 / 300 |
+| Double assignments, riders over capacity | 0 |
+| Unexpected errors | 0 |
+| READY to the rider seeing the offer | p50 935 ms, p95 1,543 ms, max 2,213 ms |
 
 ### Deploy to Railway
 

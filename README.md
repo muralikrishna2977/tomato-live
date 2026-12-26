@@ -187,17 +187,7 @@ Delay reasons come from fixed rules: whichever stage overran its allowance the m
 
 ## AI usage log
 
-This project was built with **Claude Code (Claude Opus 5.6)**. The AI wrote most of the code, tests and documentation.
-
-| Stage | What the AI did | What I did |
-|---|---|---|
-| Plan | Proposed the design and listed the unclear points in the brief | Chose TypeScript with Fastify, Railway, and Claude through OpenRouter; approved the plan |
-| Build | Wrote the application, migrations and simulator | Created the GitHub repository |
-| Tests | Wrote and ran the unit, integration and race tests; fixed what they found | |
-| Deploy | Wrote the Dockerfile, CI and deployment steps | Set up Railway, its databases and the secrets |
-| Live check | Ran the contract checks and the load test against the deployment | |
-| Documents | Wrote this README and ARCHITECTURE.md | |
-
-One bug found by testing: stalled orders kept being offered to riders when an old offer expired. Dispatch now skips them, and a test covers it.
-
-The running app also uses AI: `POST /api/support/ask` calls Claude Haiku 5.5 through OpenRouter.
+- **Tool:** Claude Code (Claude Opus 5.6), used for planning, code, tests, deployment files and documentation.
+- **My decisions:** TypeScript with Fastify, Railway hosting, Claude through OpenRouter, and approval of the design before the build.
+- **My setup:** GitHub repository, Railway services and secrets.
+- **Checked by:** 41 automated tests, 38 checks on the live site and a 300-order load test.

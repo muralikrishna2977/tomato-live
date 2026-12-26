@@ -6,6 +6,45 @@ TypeScript, Fastify, Postgres, Redis, BullMQ. API docs are served at `/docs`.
 
 **Live:** https://tomato-live-production-e5577efa.up.railway.app · **API docs:** https://tomato-live-production-e5577efa.up.railway.app/docs
 
+Design, data model and trade-offs are in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Test logins
+
+The password for all three is `tomato-demo-2026`. Log in with `POST /api/auth/login`, then use the token as a Bearer token (**Authorize** in `/docs`).
+
+| Role | Email | ID |
+|---|---|---|
+| Customer | `customer@demo.tomato.live` | `00000000-0000-4000-8000-000000000001` |
+| Restaurant | `restaurant@demo.tomato.live` | `00000000-0000-4000-8000-000000000002` |
+| Rider | `rider@demo.tomato.live` | `00000000-0000-4000-8000-000000000003` |
+
+To follow one order through:
+
+1. **Customer:** `POST /api/orders` with any `Idempotency-Key` header and `{"restaurant_id": "00000000-0000-4000-8000-000000000002", "items": [{"name": "Veg Biryani", "quantity": 1}]}`.
+2. **Customer:** `POST /api/payments/mock/:id/pay`, which sends a real signed webhook.
+3. **Rider:** `POST /api/riders/:id/location` with `{"lat": 12.2958, "lng": 76.6394}`. Riders receive offers only within 60 seconds of a ping.
+4. **Restaurant:** `POST /api/orders/:id/status` with `{"status": "READY"}`.
+5. **Rider:** `GET /api/riders/:id/offers`, accept the offer within 30 seconds, then post `PICKED_UP` and `DELIVERED`.
+
+These accounts are public and are created only when `EVAL_HOOKS_ENABLED=true`. `POST /api/eval/actors` creates private ones. There is no public admin login.
+
+## Feature status
+
+| Feature | Status |
+|---|---|
+| M1 Auth, roles, one error format | Done |
+| M2 Order state machine, idempotent creation | Done |
+| M3 Rider locations, offline after 60 seconds | Done |
+| M4 Dispatch, 30-second offers, no double assignment | Done |
+| M5 Live tracking and ETA over SSE | Done |
+| M6 Signed payment webhooks | Done, with a mock provider |
+| M7 AI support and delay reasons | Done |
+| G1 Race tests | Done, in `test/integration/races.test.ts` |
+| G2 Load simulator | Done, in `scripts/simulate.ts` |
+| Bonus: batching, surge, rate limiting | Done |
+| Sending refunds | Not built; orders are only marked `REFUND_PENDING` |
+| Replacing a rider who goes silent after accepting | Manual, by an admin |
+
 ## Architecture
 
 ```
@@ -145,3 +184,20 @@ Delay reasons come from fixed rules: whichever stage overran its allowance the m
 - ETAs use straight-line distance with a road factor and a fixed city speed, not live traffic.
 - An assigned rider who goes silent before pickup is flagged, not replaced. An admin releases the order with `POST /api/ops/orders/:id/release`.
 - Refunds are marked `REFUND_PENDING`; no refund is sent.
+
+## AI usage log
+
+This project was built with **Claude Code (Claude Opus 5.6)**. The AI wrote most of the code, tests and documentation.
+
+| Stage | What the AI did | What I did |
+|---|---|---|
+| Plan | Proposed the design and listed the unclear points in the brief | Chose TypeScript with Fastify, Railway, and Claude through OpenRouter; approved the plan |
+| Build | Wrote the application, migrations and simulator | Created the GitHub repository |
+| Tests | Wrote and ran the unit, integration and race tests; fixed what they found | |
+| Deploy | Wrote the Dockerfile, CI and deployment steps | Set up Railway, its databases and the secrets |
+| Live check | Ran the contract checks and the load test against the deployment | |
+| Documents | Wrote this README and ARCHITECTURE.md | |
+
+One bug found by testing: stalled orders kept being offered to riders when an old offer expired. Dispatch now skips them, and a test covers it.
+
+The running app also uses AI: `POST /api/support/ask` calls Claude Haiku 5.5 through OpenRouter.

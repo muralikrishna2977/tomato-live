@@ -4,11 +4,13 @@ import { migrate, pool, warmPool } from './lib/db.js';
 import { redis, subscriber } from './lib/redis.js';
 import { seedAdmin } from './modules/auth/routes.js';
 import { dispatchQueue } from './modules/dispatch/queue.js';
+import { seedDemo } from './modules/eval/demo.js';
 import { startWorker } from './modules/dispatch/worker.js';
 
 await migrate();
 await warmPool();
 await seedAdmin(config.adminEmail, config.adminPassword);
+if (config.evalHooks) await seedDemo();
 
 const app = await buildApp({ api: config.role !== 'worker' });
 const stopWorker = config.role !== 'api' ? startWorker() : null;
